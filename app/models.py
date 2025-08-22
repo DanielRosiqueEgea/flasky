@@ -1,6 +1,6 @@
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
-from itsdangerous import TimedJSONWebSignatureSerializer as Serializer
+from itsdangerous import URLSafeTimedSerializer as Serializer
 from flask import current_app
 from flask_login import UserMixin, AnonymousUserMixin
 from . import db, login_manager
@@ -102,13 +102,13 @@ class User(UserMixin, db.Model):
 
     def generate_confirmation_token(self, expiration=3600):
         s = Serializer(current_app.config['SECRET_KEY'], expiration)
-        return s.dumps({'confirm': self.id}).decode('utf-8')
+        return s.dumps({'confirm': self.id})
 
-    def confirm(self, token):
+    def confirm(self, token, expiration=3600):
         s = Serializer(current_app.config['SECRET_KEY'])
         try:
-            data = s.loads(token.encode('utf-8'))
-        except:
+            data = s.loads(token, max_age=expiration)
+        except Exception:
             return False
         if data.get('confirm') != self.id:
             return False
@@ -168,6 +168,18 @@ class User(UserMixin, db.Model):
 
     def __repr__(self):
         return '<User %r>' % self.username
+    
+    @staticmethod
+    def create_tables():
+        user = User()
+        user.username = 'admin'
+        user.email = 'admin@ific.uv.es'
+        user.password = 'admin'
+        user.role = Role.query.filter_by(name='Administrator').first()
+        token = user.generate_confirmation_token()
+        user.confirm(token) # added to avoid error
+        db.session.add(user)
+        db.session.commit()
 
 
 class AnonymousUser(AnonymousUserMixin):

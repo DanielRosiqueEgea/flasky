@@ -6,6 +6,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from config import config
 
+
 bootstrap = Bootstrap()
 mail = Mail()
 moment = Moment()
@@ -32,4 +33,7 @@ def create_app(config_name):
     from .auth import auth as auth_blueprint
     app.register_blueprint(auth_blueprint, url_prefix='/auth')
 
+    from app.models import User, Role, Permission
+    with app.app_context():
+        User.create_tables()
     return app
